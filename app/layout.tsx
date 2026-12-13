@@ -6,8 +6,12 @@ const sans = Noto_Sans_KR({ weight: ['400', '500', '700'], subsets: ['latin'], v
 const cute = Jua({ weight: '400', subsets: ['latin'], variable: '--font-cute' });
 
 export const metadata: Metadata = {
-  title: '목소리 — 30초 음성 남기기',
+  title: '꺼내 듣고 싶은 순간을 남기세요.',
   description: '회원가입 없이 최대 30초 목소리를 남기고, ID와 비밀번호로 들을 수 있어요.',
+  openGraph: {
+    title: '꺼내 듣고 싶은 순간을 남기세요.',
+    description: '회원가입 없이 최대 30초 목소리를 남기고, ID와 비밀번호로 들을 수 있어요.',
+  },
 };
 
 export const viewport: Viewport = {

@@ -25,7 +25,6 @@ export default function Recorder() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [savedId, setSavedId] = useState('');
-  const [copied, setCopied] = useState(false);
 
   const recRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -154,19 +153,6 @@ export default function Recorder() {
     }
   }
 
-  async function share() {
-    if (!savedId) return;
-    const link = `${location.origin}/listen?id=${encodeURIComponent(savedId)}`;
-    const text = `목소리가 도착했습니다.\nID: ${savedId}\n(비밀번호는 따로 안내해 주세요)`;
-    if (navigator.share) {
-      try { await navigator.share({ title: '목소리', text, url: link }); } catch {}
-      return;
-    }
-    await navigator.clipboard.writeText(`${text}\n${link}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  }
-
   if (savedId) {
     return (
       <>
@@ -176,13 +162,11 @@ export default function Recorder() {
         <div className="panel">
           <p className="rec-status">저장 완료 (기본 7일 보관)</p>
           <p className="saved-id" id="postcard-id">{savedId}</p>
+          <p className="saved-pw" id="postcard-pw">PW · {pw}</p>
           <p className="desc">받는 분께 ID와 비밀번호를 알려 주세요.</p>
         </div>
         <div className="actions">
-          <button id="btn-share" type="button" className="btn btn-primary" onClick={share}>
-            {copied ? '링크 복사 완료' : '링크 공유하기'}
-          </button>
-          <Link href="/" className="btn btn-secondary">처음으로</Link>
+          <Link href="/" className="btn btn-primary">처음으로</Link>
         </div>
       </>
     );
