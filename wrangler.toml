@@ -1,0 +1,10 @@
+name = "voice-postcard"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".vercel/output/static"
+
+# 음성 엽서 저장소 (음성 + 메타데이터를 KV에 저장, 7일 TTL로 자동 삭제)
+# 배포 전: npx wrangler kv namespace create POSTCARDS  → 출력된 id로 교체
+[[kv_namespaces]]
+binding = "POSTCARDS"
+id = "772d7a8a643d4279904e4d343150cd5a"
