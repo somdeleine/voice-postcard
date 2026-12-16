@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (used >= DAILY_LIMIT) return fail(`하루 최대 ${DAILY_LIMIT}개까지 저장할 수 있습니다.`, 429);
 
   // 덮어쓰기 방지
-  if (await cardMeta(id)) return fail('사용 중인 ID입니다', 409);
+  if (await cardMeta(id)) return fail('사용 중인 제목입니다.', 409);
 
   const now = Date.now();
   const salt = randomHex(16);

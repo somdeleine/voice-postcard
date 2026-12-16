@@ -20,11 +20,11 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
     setError('');
     try {
       const r = await requestUpgrade(provider, redirectPath);
-      if (!r) return; // 모바일: 결제창으로 이동
+      if (!r) return;
       if ('error' in r) setError(r.error);
       else await onPaid(r.paymentId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '결제 중 오류가 발생했습니다.');
+      setError(e instanceof Error ? e.message : '결제 중 오류가 발생했어요.');
     } finally {
       setBusy(false);
     }
@@ -41,7 +41,7 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
         <button
           id="btn-upgrade"
           type="button"
-          className="btn btn-primary"
+          className="btn"
           onClick={() => setOpen(true)}
           disabled={disabled || busy}
         >
@@ -52,7 +52,7 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
           <button
             id="btn-pay-kakao"
             type="button"
-            className="pay kakao"
+            className="pay"
             onClick={() => pay('KAKAOPAY')}
             disabled={busy}
           >
@@ -61,7 +61,7 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
           <button
             id="btn-pay-toss"
             type="button"
-            className="pay toss"
+            className="pay"
             onClick={() => pay('TOSSPAY')}
             disabled={busy}
           >

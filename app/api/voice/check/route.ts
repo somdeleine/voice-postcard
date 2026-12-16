@@ -9,5 +9,5 @@ export async function GET(req: Request) {
   const error = validateId(id);
   if (error) return Response.json({ id, available: false, error });
   const taken = !!(await cardMeta(id));
-  return Response.json({ id, available: !taken, error: taken ? '사용 중인 ID입니다' : null });
+  return Response.json({ id, available: !taken, error: taken ? '사용 중인 제목입니다.' : null });
 }

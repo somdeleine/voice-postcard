@@ -22,12 +22,13 @@ export function normalizeId(raw: string) {
 }
 
 export function validateId(id: string): string | null {
-  if (id.length < 2 || id.length > 20) return 'ID는 2~20자로 입력해 주세요.';
-  if (!/^[a-z0-9가-힣_-]+$/.test(id)) return 'ID는 한글·영문·숫자·_·- 만 사용할 수 있어요.';
+  if (id.length < 2 || id.length > 20) return '제목은 2~20자로 입력해 주세요.';
+  if (!/^[a-z0-9가-힣_-]+$/.test(id)) return '제목은 한글·영문·숫자·_·- 만 사용할 수 있어요.';
   return null;
 }
 
 export function validatePw(pw: string): string | null {
+  if (/\s/.test(pw)) return '비밀번호에는 띄어쓰기를 쓸 수 없어요.';
   if (pw.length < 4 || pw.length > 64) return '비밀번호는 4~64자로 입력해 주세요.';
   return null;
 }

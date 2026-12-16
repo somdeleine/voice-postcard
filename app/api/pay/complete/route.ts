@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!/^vp-[a-z0-9-]{6,40}$/.test(paymentId)) return fail('잘못된 결제 번호입니다.', 400);
 
   const id = await sessionId(token);
-  if (!id) return fail('ID와 비밀번호를 다시 입력해 주세요.', 401);
+  if (!id) return fail('제목과 비밀번호를 다시 입력해 주세요.', 401);
 
   const payKey = `pay:${paymentId}`;
   const prev = await kv().get<PayRecord>(payKey, 'json');

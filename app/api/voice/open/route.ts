@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { id?: string; pw?: string };
   const id = normalizeId(body.id ?? '');
   const pw = body.pw ?? '';
-  if (!id || !pw) return fail('ID와 비밀번호를 모두 적어 주세요.', 400);
+  if (!id || !pw) return fail('제목과 비밀번호를 모두 적어 주세요.', 400);
 
   const failKey = `fail:${id}`;
   const rec = await kv().get<FailRecord>(failKey, 'json');
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   }
 
   const meta = await cardMeta(id);
-  if (!meta) return fail('엽서를 찾을 수 없어요. ID를 확인해 주세요.', 404);
+  if (!meta) return fail('목소리를 찾을 수 없어요. 제목을 확인해 주세요.', 404);
 
   if ((await hashPw(meta.salt, pw)) !== meta.pwHash) {
     const count = (rec?.until ? 0 : rec?.count ?? 0) + 1;

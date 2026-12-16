@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { RecordCircleSketch } from '@/components/SketchIcons';
 import { MAX_SECONDS, normalizeId, validateId, validatePw } from '@/lib/postcard';
 
 type IdCheck = { state: 'empty' | 'checking' | 'ok' | 'bad'; msg: string };
@@ -14,6 +15,7 @@ function pickMime() {
 
 export default function Recorder() {
   const [recording, setRecording] = useState(false);
+  const [busyRec, setBusyRec] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState('');
@@ -27,18 +29,37 @@ export default function Recorder() {
   const [savedId, setSavedId] = useState('');
 
   const recRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startRef = useRef(0);
+  const sessionRef = useRef(0);
 
   const id = normalizeId(rawId);
 
+  function releaseMedia() {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    recRef.current = null;
+  }
+
   useEffect(() => () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    recRef.current?.stream.getTracks().forEach((t) => t.stop());
+    sessionRef.current += 1;
+    try {
+      if (recRef.current && recRef.current.state !== 'inactive') recRef.current.stop();
+    } catch {}
+    releaseMedia();
   }, []);
+
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
-  // ID 실시간 중복 체크 (디바운스)
+  // 제목 실시간 중복 체크 (디바운스)
   useEffect(() => {
     if (!id) return setIdCheck({ state: 'empty', msg: '' });
     const bad = validateId(id);
@@ -50,32 +71,50 @@ export default function Recorder() {
         const d = (await r.json()) as { available: boolean; error: string | null };
         setIdCheck(
           d.available
-            ? { state: 'ok', msg: '사용할 수 있는 ID입니다.' }
-            : { state: 'bad', msg: d.error ?? '사용 중인 ID입니다' },
+            ? { state: 'ok', msg: '사용할 수 있는 제목이에요.' }
+            : { state: 'bad', msg: d.error ?? '사용 중인 제목입니다.' },
         );
       } catch {
-        setIdCheck({ state: 'bad', msg: '중복 확인에 실패했습니다.' });
+        setIdCheck({ state: 'bad', msg: '중복 확인에 실패했어요.' });
       }
     }, 350);
     return () => clearTimeout(t);
   }, [id]);
 
   async function toggleRecord() {
+    if (busyRec) return;
     if (recording) {
       stop();
       return;
     }
     setError('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('이 브라우저에서는 마이크 녹음을 지원하지 않습니다. (HTTPS 환경 확인)');
+      setError('이 브라우저에서는 마이크 녹음을 지원하지 않아요. (HTTPS 환경 확인)');
       return;
     }
     if (typeof MediaRecorder === 'undefined') {
-      setError('이 브라우저에서는 음성 녹음을 지원하지 않습니다. Safari 또는 Chrome을 이용해 주세요.');
+      setError('이 브라우저에서는 음성 녹음을 지원하지 않아요. Safari 또는 Chrome을 이용해 주세요.');
       return;
     }
+
+    // 이전 미리듣기 재생 중단 및 남아있는 스트림 정리
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    releaseMedia();
+
+    const sid = ++sessionRef.current;
+    setBusyRec(true);
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (sessionRef.current !== sid) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current = stream;
+
       const mime = pickMime();
       let rec: MediaRecorder;
       try {
@@ -83,18 +122,33 @@ export default function Recorder() {
       } catch {
         rec = new MediaRecorder(stream);
       }
+
       const chunks: BlobPart[] = [];
-      rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+      rec.onerror = () => {
+        if (sessionRef.current !== sid) return;
+        releaseMedia();
+        setRecording(false);
+        setBusyRec(false);
+        setError('녹음 중 문제가 생겼어요. 다시 시도해 주세요.');
+      };
       rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const b = new Blob(chunks, { type: (rec.mimeType || mime || 'audio/webm').split(';')[0] });
+        if (sessionRef.current !== sid) return;
+        releaseMedia();
+        setRecording(false);
+        setBusyRec(false);
+        const type = (rec.mimeType || mime || 'audio/webm').split(';')[0];
+        const b = new Blob(chunks, { type });
         if (b.size === 0) {
-          setError('녹음된 소리가 없습니다. 다시 시도해 주세요.');
+          setError('녹음된 소리가 없어요. 다시 시도해 주세요.');
           return;
         }
         setBlob(b);
         setUrl(URL.createObjectURL(b));
       };
+
       setBlob(null);
       setUrl('');
       recRef.current = rec;
@@ -102,32 +156,54 @@ export default function Recorder() {
       startRef.current = Date.now();
       setElapsed(0);
       setRecording(true);
+      setBusyRec(false);
+
       timerRef.current = setInterval(() => {
+        if (sessionRef.current !== sid) return;
         const s = (Date.now() - startRef.current) / 1000;
         setElapsed(Math.min(s, MAX_SECONDS));
         if (s >= MAX_SECONDS) stop();
       }, 100);
     } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
+      releaseMedia();
+      setRecording(false);
+      setBusyRec(false);
       const name = e instanceof DOMException ? e.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setError('마이크 권한이 거부되었습니다. 브라우저 설정에서 마이크를 허용해 주세요.');
+        setError('마이크 권한이 거부되었어요. 브라우저 설정에서 마이크를 허용해 주세요.');
       } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        setError('연결된 마이크를 찾을 수 없습니다.');
+        setError('연결된 마이크를 찾을 수 없어요.');
       } else {
-        setError('마이크를 사용할 수 없습니다. 권한을 확인해 주세요.');
+        setError('마이크를 사용할 수 없어요. 잠시 후 다시 시도해 주세요.');
       }
     }
   }
 
   function stop() {
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = null;
-    setRecording(false);
-    if (recRef.current?.state === 'recording') recRef.current.stop();
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    const rec = recRef.current;
+    if (rec && rec.state === 'recording') {
+      setBusyRec(true);
+      try {
+        rec.stop();
+      } catch {
+        releaseMedia();
+        setRecording(false);
+        setBusyRec(false);
+      }
+    } else {
+      releaseMedia();
+      setRecording(false);
+      setBusyRec(false);
+    }
   }
 
   const pwError = pw ? validatePw(pw) : null;
-  const canSave = !recording && !saving && !!blob && idCheck.state === 'ok' && !validatePw(pw);
+  const canSave = !recording && !busyRec && !saving && !!blob && idCheck.state === 'ok' && !validatePw(pw);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -142,12 +218,12 @@ export default function Recorder() {
       const res = await fetch('/api/voice', { method: 'POST', body: fd });
       const data = (await res.json()) as { id?: string; error?: string };
       if (!res.ok || !data.id) {
-        if (res.status === 409) setIdCheck({ state: 'bad', msg: '사용 중인 ID입니다' });
+        if (res.status === 409) setIdCheck({ state: 'bad', msg: '사용 중인 제목입니다.' });
         throw new Error(data.error);
       }
       setSavedId(data.id);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : '저장에 실패했습니다. 다시 시도해 주세요.');
+      setError(err instanceof Error && err.message ? err.message : '저장에 실패했어요. 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -159,14 +235,14 @@ export default function Recorder() {
         <nav className="top-nav">
           <Link href="/" className="back">← 처음으로</Link>
         </nav>
-        <div className="panel">
-          <p className="rec-status">저장 완료 (기본 7일 보관)</p>
+        <div className="saved-box">
+          <p className="rec-status">저장 완료 · 기본 7일 보관</p>
           <p className="saved-id" id="postcard-id">{savedId}</p>
-          <p className="saved-pw" id="postcard-pw">PW · {pw}</p>
-          <p className="desc">받는 분께 ID와 비밀번호를 알려 주세요.</p>
+          <p className="saved-pw" id="postcard-pw">비밀번호 · {pw}</p>
+          <p className="desc">받는 분께 제목과 비밀번호를 알려 주세요.</p>
         </div>
         <div className="actions">
-          <Link href="/" className="btn btn-primary">처음으로</Link>
+          <Link href="/" className="btn">처음으로</Link>
         </div>
       </>
     );
@@ -182,16 +258,15 @@ export default function Recorder() {
       </nav>
 
       <h1 className="page-title">목소리 남기기</h1>
-      <p className="sub-desc">최대 30초까지 녹음할 수 있고, 기본 7일간 보관돼요.</p>
 
       {/* 1. 녹음 버튼 */}
-      <div className="panel">
+      <div className="sketch-stage">
         <div className="meter" aria-live="polite">
           <svg viewBox="0 0 120 120" className="ring" aria-hidden="true">
             <circle cx="60" cy="60" r="54" className="ring-bg" />
             <circle
               cx="60" cy="60" r="54"
-              className={`ring-fg ${recording ? 'rec' : ''}`}
+              className="ring-fg"
               style={{ strokeDashoffset: 339.3 * (1 - progress) }}
             />
           </svg>
@@ -200,10 +275,10 @@ export default function Recorder() {
             type="button"
             className={`rec-btn ${recording ? 'recording' : ''}`}
             onClick={toggleRecord}
-            disabled={saving}
+            disabled={saving || busyRec}
             aria-label={recording ? '녹음 멈추기' : '녹음 시작'}
           >
-            {recording ? <span className="rec-square" /> : <span className="rec-dot" />}
+            <RecordCircleSketch recording={recording} />
           </button>
         </div>
 
@@ -214,26 +289,27 @@ export default function Recorder() {
           </p>
         )}
 
-        {url && !recording && <audio src={url} controls className="player" />}
+        {url && !recording && <audio ref={audioRef} src={url} controls className="player" />}
       </div>
 
-      {/* 2. ID 입력 & 3. 비밀번호 입력 */}
+      {/* 2. 제목 입력 & 3. 비밀번호 입력 */}
       <div className="fields">
         <div className="field">
-          <label htmlFor="input-id">ID</label>
+          <label htmlFor="input-id">제목</label>
           <input
             id="input-id"
             value={rawId}
-            onChange={(e) => setRawId(e.target.value)}
+            onChange={(e) => setRawId(e.target.value.replace(/\s+/g, ''))}
+            onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}
             maxLength={30}
-            placeholder="ID 입력 (2~20자)"
+            placeholder="제목 입력 (2~20자)"
             autoCapitalize="none"
             autoComplete="off"
           />
           {idCheck.msg && (
             <p className={`field-msg ${idCheck.state}`}>
               {idCheck.msg}
-              {id && rawId !== id && idCheck.state === 'ok' ? ` (저장 ID: ${id})` : ''}
+              {id && rawId !== id && idCheck.state === 'ok' ? ` (저장 제목: ${id})` : ''}
             </p>
           )}
         </div>
@@ -244,7 +320,8 @@ export default function Recorder() {
             id="input-pw"
             type="password"
             value={pw}
-            onChange={(e) => setPw(e.target.value)}
+            onChange={(e) => setPw(e.target.value.replace(/\s+/g, ''))}
+            onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}
             maxLength={64}
             placeholder="비밀번호 입력 (4자 이상)"
             autoComplete="new-password"
@@ -255,12 +332,17 @@ export default function Recorder() {
 
       {/* 4. 저장하기 버튼 */}
       <div className="actions">
-        <button id="btn-send" type="submit" className="btn btn-primary" disabled={!canSave}>
+        <button id="btn-send" type="submit" className="btn" disabled={!canSave}>
           {saving ? '저장 중…' : '저장하기'}
         </button>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
+
+      <div className="notice">
+        <p>회원가입 · 개인정보 수집 없음</p>
+        <p>최대 30초 녹음 · 기본 7일 보관</p>
+      </div>
     </form>
   );
 }

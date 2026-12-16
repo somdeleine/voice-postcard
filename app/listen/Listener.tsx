@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PlayCircleSketch } from '@/components/SketchIcons';
 import UpgradeButton from '@/components/UpgradeButton';
 import { completePayment, readRedirect } from '@/lib/pay';
 import { normalizeId } from '@/lib/postcard';
@@ -51,10 +52,10 @@ export default function Listener() {
     try {
       await completePayment({ paymentId, token: t });
       await load(t);
-      setNotice('업그레이드 완료! 무제한 보관으로 전환되었고 MP3 파일을 저장할 수 있습니다.');
+      setNotice('업그레이드 완료! 무제한 보관으로 전환되었고 MP3 파일을 저장할 수 있어요.');
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : '결제 확인에 실패했습니다.');
+      setError(e instanceof Error ? e.message : '결제 확인에 실패했어요.');
     }
   }, [load]);
 
@@ -83,12 +84,12 @@ export default function Listener() {
         body: JSON.stringify({ id: normalizeId(rawId), pw }),
       });
       const d = (await res.json()) as { token?: string; error?: string };
-      if (!res.ok || !d.token) throw new Error(d.error || '열 수 없습니다.');
+      if (!res.ok || !d.token) throw new Error(d.error || '열 수 없어요.');
       sessionStorage.setItem(SESSION_KEY, d.token);
       setPw('');
-      if (!(await load(d.token))) throw new Error('목소리를 불러오지 못했습니다.');
+      if (!(await load(d.token))) throw new Error('목소리를 불러오지 못했어요.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '열 수 없습니다.');
+      setError(err instanceof Error ? err.message : '열 수 없어요.');
     } finally {
       setBusy(false);
     }
@@ -123,20 +124,19 @@ export default function Listener() {
         <Link href="/" className="back">← 처음으로</Link>
       </nav>
 
-      <h1 className="page-title">목소리 듣기</h1>
-      <p className="sub-desc">ID와 비밀번호를 입력하면 녹음된 목소리를 들을 수 있습니다.</p>
+      <h1 className="page-title" style={{ marginBottom: 32 }}>목소리 듣기</h1>
 
       <div className="fields">
         <div className="field">
-          <label htmlFor="input-id">ID</label>
+          <label htmlFor="input-id">제목</label>
           <input
             id="input-id"
             value={rawId}
-            onChange={(e) => setRawId(e.target.value)}
+            onChange={(e) => setRawId(e.target.value.replace(/\s+/g, ''))}
+            onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}
             maxLength={30}
             autoCapitalize="none"
             autoComplete="off"
-            placeholder="ID 입력"
           />
         </div>
 
@@ -146,16 +146,16 @@ export default function Listener() {
             id="input-pw"
             type="password"
             value={pw}
-            onChange={(e) => setPw(e.target.value)}
+            onChange={(e) => setPw(e.target.value.replace(/\s+/g, ''))}
+            onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}
             maxLength={64}
             autoComplete="current-password"
-            placeholder="비밀번호 입력"
           />
         </div>
       </div>
 
       <div className="actions">
-        <button id="btn-open" type="submit" className="btn btn-primary" disabled={!ready || busy}>
+        <button id="btn-open" type="submit" className="btn" disabled={!ready || busy}>
           {busy ? '확인 중…' : '목소리 듣기'}
         </button>
       </div>
@@ -194,7 +194,7 @@ function Player({ card, notice, error, onClose, onPaid }: {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch {
-      setSaveErr('MP3 변환에 실패했습니다. 다른 브라우저에서 시도해 주세요.');
+      setSaveErr('MP3 변환에 실패했어요. 다른 브라우저에서 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -211,12 +211,12 @@ function Player({ card, notice, error, onClose, onPaid }: {
 
       <h1 className="page-title">{card.id}</h1>
       <p className="sub-desc">
-        {daysLeft === null ? '무제한 보관 중입니다.' : `${daysLeft}일 후 자동 삭제됩니다.`}
+        {daysLeft === null ? '무제한 보관 중이에요.' : `${daysLeft}일 후 자동 삭제돼요.`}
       </p>
 
       {notice && <p className="ok-msg">{notice}</p>}
 
-      <div className="panel">
+      <div className="sketch-stage">
         <div className="meter">
           <svg viewBox="0 0 120 120" className="ring" aria-hidden="true">
             <circle cx="60" cy="60" r="54" className="ring-bg" />
@@ -229,11 +229,11 @@ function Player({ card, notice, error, onClose, onPaid }: {
             onClick={toggle}
             aria-label={playing ? '일시정지' : '재생'}
           >
-            {playing ? <span className="pause" /> : <span className="tri" />}
+            <PlayCircleSketch playing={playing} />
           </button>
         </div>
 
-        <p className="rec-status">{playing ? '재생 중' : '버튼을 눌러 목소리 듣기'}</p>
+        <p className="rec-status">{playing ? '재생 중…' : '눌러서 목소리 듣기'}</p>
 
         <audio
           ref={audioRef}
@@ -253,11 +253,11 @@ function Player({ card, notice, error, onClose, onPaid }: {
         <button
           id="btn-download"
           type="button"
-          className="btn btn-secondary"
+          className="btn"
           onClick={download}
           disabled={!card.premium || saving}
         >
-          {saving ? 'MP3 변환 중…' : card.premium ? '내 폰에 MP3 파일 저장하기' : '🔒 내 폰에 MP3 파일 저장 (업그레이드 필요)'}
+          {saving ? 'MP3 변환 중…' : card.premium ? '내 폰에 MP3 파일 저장하기' : '내 폰에 MP3 파일 저장 (업그레이드 필요)'}
         </button>
       </div>
       {saveErr && <p className="error">{saveErr}</p>}
