@@ -97,11 +97,14 @@ export default function Recorder() {
       return;
     }
 
-    // 이전 미리듣기 재생 중단 및 남아있는 스트림 정리
+    // 1. 이전 미리듣기 <audio>를 완전히 해제·언마운트한 뒤 마이크를 연다 (모바일 오디오 세션 충돌 방지)
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
     }
+    setBlob(null);
+    setUrl('');
     releaseMedia();
 
     const sid = ++sessionRef.current;
@@ -139,7 +142,8 @@ export default function Recorder() {
         releaseMedia();
         setRecording(false);
         setBusyRec(false);
-        const type = (rec.mimeType || mime || 'audio/webm').split(';')[0];
+        const chunkType = chunks.find((c): c is Blob => c instanceof Blob && !!c.type)?.type;
+        const type = (chunkType || rec.mimeType || mime || 'audio/webm').split(';')[0];
         const b = new Blob(chunks, { type });
         if (b.size === 0) {
           setError('녹음된 소리가 없어요. 다시 시도해 주세요.');
@@ -149,8 +153,6 @@ export default function Recorder() {
         setUrl(URL.createObjectURL(b));
       };
 
-      setBlob(null);
-      setUrl('');
       recRef.current = rec;
       rec.start();
       startRef.current = Date.now();
@@ -288,7 +290,7 @@ export default function Recorder() {
           {!recording && blob && <><strong>다시 녹음</strong> · {Math.max(1, Math.round(elapsed))}초</>}
         </p>
 
-        {url && !recording && <audio ref={audioRef} src={url} controls className="player" />}
+        {url && !recording && <audio key={url} ref={audioRef} src={url} controls preload="auto" className="player" />}
       </div>
 
       {/* 2. 제목 입력 & 3. 비밀번호 입력 */}

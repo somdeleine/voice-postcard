@@ -65,7 +65,7 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
         </div>
       )}
 
-      <p className="upgrade-note">무제한 보관 + 녹음 파일 저장</p>
+      <p className="upgrade-note">365일 재생 가능 + 녹음본 저장</p>
 
       {error && <p className="error" role="alert">{error}</p>}
     </section>
