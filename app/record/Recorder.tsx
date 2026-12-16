@@ -282,12 +282,11 @@ export default function Recorder() {
           </button>
         </div>
 
-        {(recording || blob) && (
-          <p className="rec-status">
-            {recording && <><strong>녹음 중</strong> · {remain}초 남음 (누르면 중지)</>}
-            {!recording && blob && <><strong>{Math.max(1, Math.round(elapsed))}초 녹음됨</strong> · 다시 누르면 재녹음</>}
-          </p>
-        )}
+        <p className="btn-caption">
+          {recording && <><strong>멈춤</strong> · {remain}초</>}
+          {!recording && !blob && <strong>녹음</strong>}
+          {!recording && blob && <><strong>다시 녹음</strong> · {Math.max(1, Math.round(elapsed))}초</>}
+        </p>
 
         {url && !recording && <audio ref={audioRef} src={url} controls className="player" />}
       </div>

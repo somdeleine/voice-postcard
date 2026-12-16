@@ -223,6 +223,8 @@ function Player({ card, notice, error, onPaid }: {
           </button>
         </div>
 
+        <p className="btn-caption"><strong>{playing ? '일시정지' : '재생'}</strong></p>
+
         <audio
           ref={audioRef}
           src={card.url}
