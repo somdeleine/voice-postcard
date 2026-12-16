@@ -318,20 +318,16 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- Upgrade Section (Listen only, minimal ink border) ---------- */
 .upgrade {
-  margin-top: 32px;
-  padding-top: 28px;
-  border-top: 1.5px dashed var(--ink-faint);
+  margin-top: 8px;
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
-.upgrade-head {
-  display: grid;
-  gap: 4px;
-  text-align: left;
+.upgrade-note {
+  text-align: center;
+  font-size: 18px;
+  color: var(--ink-soft);
 }
-.upgrade-head strong { font-size: 22px; color: var(--ink); }
-.upgrade-head span { font-size: 18px; color: var(--ink-soft); line-height: 1.45; }
 
 .pay-row {
   display: grid;

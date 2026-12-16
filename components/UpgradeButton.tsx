@@ -32,11 +32,6 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
 
   return (
     <section className="upgrade" aria-label="900원 업그레이드">
-      <div className="upgrade-head">
-        <strong>{PRICE}원 업그레이드</strong>
-        <span>무제한 보관(7일 자동 삭제 해제) + 내 폰에 MP3 파일 저장</span>
-      </div>
-
       {!open ? (
         <button
           id="btn-upgrade"
@@ -69,6 +64,8 @@ export default function UpgradeButton({ redirectPath, onPaid, disabled }: Props)
           </button>
         </div>
       )}
+
+      <p className="upgrade-note">무제한 보관 + 녹음 파일 저장</p>
 
       {error && <p className="error" role="alert">{error}</p>}
     </section>

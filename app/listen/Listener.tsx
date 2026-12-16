@@ -95,22 +95,12 @@ export default function Listener() {
     }
   }
 
-  function close() {
-    sessionStorage.removeItem(SESSION_KEY);
-    if (card) URL.revokeObjectURL(card.url);
-    setCard(null);
-    setToken('');
-    setNotice('');
-    setError('');
-  }
-
   if (card && token) {
     return (
       <Player
         card={card}
         notice={notice}
         error={error}
-        onClose={close}
         onPaid={(pid) => onPaid(pid, token)}
       />
     );
@@ -165,8 +155,8 @@ export default function Listener() {
   );
 }
 
-function Player({ card, notice, error, onClose, onPaid }: {
-  card: Card; notice: string; error: string; onClose: () => void; onPaid: (paymentId: string) => Promise<void>;
+function Player({ card, notice, error, onPaid }: {
+  card: Card; notice: string; error: string; onPaid: (paymentId: string) => Promise<void>;
 }) {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -233,8 +223,6 @@ function Player({ card, notice, error, onClose, onPaid }: {
           </button>
         </div>
 
-        <p className="rec-status">{playing ? '재생 중…' : '눌러서 목소리 듣기'}</p>
-
         <audio
           ref={audioRef}
           src={card.url}
@@ -249,23 +237,23 @@ function Player({ card, notice, error, onClose, onPaid }: {
         />
       </div>
 
-      <div className="actions">
-        <button
-          id="btn-download"
-          type="button"
-          className="btn"
-          onClick={download}
-          disabled={!card.premium || saving}
-        >
-          {saving ? 'MP3 변환 중…' : card.premium ? '내 폰에 MP3 파일 저장하기' : '내 폰에 MP3 파일 저장 (업그레이드 필요)'}
-        </button>
-      </div>
+      {card.premium ? (
+        <div className="actions">
+          <button
+            id="btn-download"
+            type="button"
+            className="btn"
+            onClick={download}
+            disabled={saving}
+          >
+            {saving ? 'MP3 변환 중…' : '내 폰에 녹음 파일 저장하기'}
+          </button>
+        </div>
+      ) : (
+        <UpgradeButton redirectPath="/listen?pay=upgrade" onPaid={onPaid} />
+      )}
       {saveErr && <p className="error">{saveErr}</p>}
-
-      {!card.premium && <UpgradeButton redirectPath="/listen?pay=upgrade" onPaid={onPaid} />}
       {error && <p className="error" role="alert">{error}</p>}
-
-      <button type="button" className="link-btn" onClick={onClose}>다른 목소리 듣기</button>
     </>
   );
 }
